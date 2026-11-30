@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Night Shift Grocery</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        body {
+            background-color: #050505;
+            color: #fff;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            touch-action: none;
+        }
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 1280px;
+            max-height: 720px;
+            border: 3px solid #333;
+            overflow: hidden;
+            background: #000;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+            z-index: 20;
+            text-align: center;
+            padding: 20px;
+        }
+        .hidden {
+            display: none !important;
+        }
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 40px;
+            letter-spacing: 5px;
+            text-shadow: 0 0 10px #fff;
+        }
+        .menu-btn {
+            background: transparent;
+            color: #fff;
+            border: 2px solid #fff;
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            margin: 15px;
+            cursor: pointer;
+            transition: 0.2s;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        .menu-btn:hover, .menu-btn:active {
+            background: #fff;
+            color: #000;
+        }
+        #tutorial-text {
+            font-size: 1.6rem;
+            line-height: 1.6;
+            max-width: 800px;
+            margin-bottom: 40px;
+            color: #eee;
+        }
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+        #top-bar {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #111;
+            text-shadow: 0 0 5px #fff;
+        }
+        #rules-btn {
+            pointer-events: auto;
+            background: #111;
+            color: #fff;
+            border: 2px solid #fff;
+            padding: 10px 20px;
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+        #rules-btn:active {
+            background: #444;
+        }
+        #rules-modal {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(10, 10, 10, 0.95);
+            border: 3px solid #fff;
+            padding: 30px;
+            width: 520px;
+            max-width: 90%;
+            z-index: 30;
+            pointer-events: auto;
+            text-align: left;
+        }
+        #rules-modal h2 {
+            margin-bottom: 15px;
+            border-bottom: 1px solid #fff;
+            padding-bottom: 5px;
+        }
+        #rules-modal p {
+            margin-bottom: 15px;
+            line-height: 1.5;
+            font-size: 1.1rem;
+        }
+        #close-rules {
+            background: #fff;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            font-weight: bold;
+            cursor: pointer;
+            float: right;
+        }
+        #hide-btn {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            pointer-events: auto;
+            background: rgba(0, 0, 0, 0.85);
+            color: #fff;
+            border: 2px solid #fff;
+            padding: 14px 60px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            cursor: pointer;
+            letter-spacing: 3px;
+        }
+        #hide-btn:active {
+            background: #fff;
+            color: #000;
+        }
+        #hiding-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(0,0,0,0.75) 20%, rgba(0,0,0,0.98) 80%);
+            z-index: 8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #777;
+            font-size: 2rem;
+            pointer-events: none;
+        }
+        #order-box {
+            position: absolute;
+            top: 16%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #fff;
+            color: #000;
+            border: 3px solid #000;
+            padding: 15px 25px;
+            font-weight: bold;
+            font-size: 1.2rem;
+            pointer-events: auto;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+        #serve-btn {
+            margin-top: 10px;
+            background: #000;
+            color: #fff;
+            border: none;
+            padding: 10px 18px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+        .end-title {
+            font-size: 4rem;
+            margin-bottom: 30px;
+        }
+        #fail-title { color: #ff2a2a; }
+        #win-title { color: #2aff55; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+    <div id="start-menu" class="screen">
+        <h1>NIGHT SHIFT GROCERY</h1>
+        <button class="menu-btn" id="play-btn">PLAY</button>
+        <button class="menu-btn" id="tutorial-btn">TUTORIAL</button>
+    </div>
+
+    <div id="tutorial-screen" class="screen hidden">
+        <div id="tutorial-text">
+            SURVIVE IN THE GROCERY STORE FOR SIX HOURS (1 HOUR = 1 MINUTE IRL)<br><br>
+            IF YOU SEE A WEIRD LOOKING CREATURE TURN UP THE LIGHT.
+        </div>
+        <button class="menu-btn" id="back-from-tut-btn">BACK TO MENU</button>
+    </div>
+
+    <div id="hiding-overlay" class="hidden">
+        [ HIDING UNDER DESK ]
+    </div>
+
+    <div id="hud" class="hidden">
+        <div id="top-bar">
+            <button id="rules-btn">RULES</button>
+            <div id="clock-display">12:00 AM</div>
+        </div>
+
+        <div id="order-box" class="hidden">
+            <div id="order-text">ORDER: FIX WITH CHIPS</div>
+            <button id="serve-btn">GIVE ITEM</button>
+        </div>
+
+        <button id="hide-btn">HIDE</button>
+    </div>
+
+    <div id="rules-modal" class="hidden">
+        <h2>RULES</h2>
+        <p>• Hide if you hear a creepy sound.</p>
+        <p>• If you see a weird looking creature, you need to turn the light to max capacity.</p>
+        <p>• Serve normal customers their snacks before they leave.</p>
+        <button id="close-rules">CLOSE</button>
+    </div>
+
+    <div id="fail-screen" class="screen hidden">
+        <div id="fail-title" class="end-title">YOU FAILED</div>
+        <button class="menu-btn start-over-btn">START OVER</button>
+    </div>
+
+    <div id="win-screen" class="screen hidden">
+        <div id="win-title" class="end-title">YOU WIN</div>
+        <button class="menu-btn start-over-btn">START OVER</button>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const startMenu = document.getElementById('start-menu');
+    const tutorialScreen = document.getElementById('tutorial-screen');
+    const hud = document.getElementById('hud');
+    const rulesModal = document.getElementById('rules-modal');
+    const hidingOverlay = document.getElementById('hiding-overlay');
+    const failScreen = document.getElementById('fail-screen');
+    const winScreen = document.getElementById('win-screen');
+    const clockDisplay = document.getElementById('clock-display');
+    const orderBox = document.getElementById('order-box');
+    const orderText = document.getElementById('order-text');
+    const hideBtn = document.getElementById('hide-btn');
+
+    let audioCtx = null;
+    function initAudio() {
+        try {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        } catch (e) {}
+    }
+
+    function playCreepySound() {
+        try {
+            initAudio();
+            if (!audioCtx) return;
+            const osc1 = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc1.type = 'sawtooth';
+            osc2.type = 'sine';
+            osc1.frequency.setValueAtTime(65, audioCtx.currentTime);
+            osc1.frequency.exponentialRampToValueAtTime(28, audioCtx.currentTime + 2.8);
+            osc2.frequency.setValueAtTime(69, audioCtx.currentTime);
+            osc2.frequency.exponentialRampToValueAtTime(26, audioCtx.currentTime + 2.8);
+            gain.gain.setValueAtTime(0.01, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.35, audioCtx.currentTime + 0.5);
+
+gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 2.8);
+osc1.connect(gain);
+osc2.connect(gain);
+gain.connect(audioCtx.destination);
+osc1.start();
+osc2.start();
+osc1.stop(audioCtx.currentTime + 2.8);
+osc2.stop(audioCtx.currentTime + 2.8);
+} catch (e) {}
+}
+function playClickSound() {
+try {
+initAudio();
+if (!audioCtx) return;
+const osc = audioCtx.createOscillator();
+const gain = audioCtx.createGain();
+osc.type = 'square';
+osc.frequency.setValueAtTime(420, audioCtx.currentTime);
+gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.005, audioCtx.currentTime + 0.07);
+osc.connect(gain);
+gain.connect(audioCtx.destination);
+osc.start();
+osc.stop(audioCtx.currentTime + 0.07);
+} catch (e) {}
+}
+let gameState = 'MENU';
+let cameraX = 0;
+let mouseX = 640;
+let isMaxLight = false;
+let isHiding = false;
+let elapsedSeconds = 0;
+let isTouching = false;
+let lastTouchX = 0;
+let visitorCount = 0;
+let activeVisitors = [];
+let spawnTimer = 0;
+let creepySoundActive = false;
+let creepySoundTimer = 0;
+const lightBtnRect = { x: 820, y: 555, w: 95, h: 52 };
+document.getElementById('play-btn').addEventListener('click', () => {
+playClickSound();
+startGame();
+});
+document.getElementById('tutorial-btn').addEventListener('click', () => {
+playClickSound();
+startMenu.classList.add('hidden');
+tutorialScreen.classList.remove('hidden');
+});
+document.getElementById('back-from-tut-btn').addEventListener('click', () => {
+playClickSound();
+tutorialScreen.classList.add('hidden');
+startMenu.classList.remove('hidden');
+});
+document.getElementById('rules-btn').addEventListener('click', () => {
+playClickSound();
+rulesModal.classList.remove('hidden');
+});
+document.getElementById('close-rules').addEventListener('click', () => {
+playClickSound();
+rulesModal.classList.add('hidden');
+});
+hideBtn.addEventListener('click', () => {
+if (gameState !== 'PLAYING') return;
+playClickSound();
+isHiding = !isHiding;
+if (isHiding) {
+hidingOverlay.classList.remove('hidden');
+hideBtn.innerText = 'STOP HIDING';
+orderBox.classList.add('hidden');
+} else {
+hidingOverlay.classList.add('hidden');
+hideBtn.innerText = 'HIDE';
+if (activeVisitors.length > 0 && !activeVisitors[0].isCreature) {
+orderBox.classList.remove('hidden');
+}
+}
+});
+document.getElementById('serve-btn').addEventListener('click', () => {
+if (activeVisitors.length > 0 && !activeVisitors[0].isCreature) {
+playClickSound();
+activeVisitors.shift();
+orderBox.classList.add('hidden');
+spawnTimer = 2.0;
+}
+});
+document.querySelectorAll('.start-over-btn').forEach(btn => {
+btn.addEventListener('click', () => {
+playClickSound();
+failScreen.classList.add('hidden');
+winScreen.classList.add('hidden');
+startMenu.classList.remove('hidden');
+gameState = 'MENU';
+});
+});
+canvas.addEventListener('mousemove', (e) => {
+const rect = canvas.getBoundingClientRect();
+mouseX = ((e.clientX - rect.left) / rect.width) * 1280;
+});
+canvas.addEventListener('touchstart', (e) => {
+if (e.touches.length > 0) {
+isTouching = true;
+lastTouchX = e.touches[0].clientX;
+}
+}, { passive: true });
+canvas.addEventListener('touchmove', (e) => {
+if (!isTouching || gameState !== 'PLAYING' || isHiding) return;
+if (e.touches.length > 0) {
+const currentX = e.touches[0].clientX;
+const deltaX = currentX - lastTouchX;
+lastTouchX = currentX;
+cameraX += deltaX * 1.4;
+cameraX = Math.max(-220, Math.min(220, cameraX));
+}
+}, { passive: true });
+canvas.addEventListener('touchend', () => {
+isTouching = false;
+});
+canvas.addEventListener('click', (e) => {
+if (gameState !== 'PLAYING' || isHiding) return;
+const rect = canvas.getBoundingClientRect();
+const clickX = ((e.clientX - rect.left) / rect.width) * 1280 - cameraX;
+const clickY = ((e.clientY - rect.top) / rect.height) * 720;
+if (
+clickX >= lightBtnRect.x &&
+clickX <= lightBtnRect.x + lightBtnRect.w &&
+clickY >= lightBtnRect.y &&
+clickY <= lightBtnRect.y + lightBtnRect.h
+) {
+playClickSound();
+isMaxLight = !isMaxLight;
+}
+});
+function startGame() {
+startMenu.classList.add('hidden');
+hud.classList.remove('hidden');
+rulesModal.classList.add('hidden');
+hidingOverlay.classList.add('hidden');
+orderBox.classList.add('hidden');
+gameState = 'PLAYING';
+cameraX = 0;
+isMaxLight = false;
+isHiding = false;
+hideBtn.innerText = 'HIDE';
+elapsedSeconds = 0;
+visitorCount = 0;
+activeVisitors = [];
+spawnTimer = 1.5;
+creepySoundActive = false;
+creepySoundTimer = 15 + Math.random() * 10;
+}
+function triggerFail() {
+gameState = 'FAIL';
+hud.classList.add('hidden');
+hidingOverlay.classList.add('hidden');
+rulesModal.classList.add('hidden');
+failScreen.classList.remove('hidden');
+}
+function triggerWin() {
+gameState = 'WIN';
+hud.classList.add('hidden');
+hidingOverlay.classList.add('hidden');
+rulesModal.classList.add('hidden');
+winScreen.classList.remove('hidden');
+}
+function generatePerson() {
+const skinColor = Math.random() < 0.5 ? '#4a2e1b' : '#f5d0b5';
+const r = Math.random();
+let eyeColor = '#2b7de9';
+if (r >= 0.5 && r < 0.8) {
+eyeColor = '#5c3317';
+}
+const order = Math.random() < 0.5 ? 'CHIPS' : 'SODA';
+return {
+isCreature: false,
+skinColor,
+eyeColor,
+order,
+timer: 14,
+xOffset: 0
+};
+}
+function generateCreature(index, total) {
+const spread = total === 1 ? 0 : (index - (total - 1) / 2) * 260;
+return {
+isCreature: true,
+timer: 6.0,
+xOffset: spread
+};
+}
+function spawnNext() {
+visitorCount++;
+if (visitorCount % 5 === 0) {
+const count = Math.floor(Math.random() * 3) + 1;
+for (let i = 0; i < count; i++) {
+activeVisitors.push(generateCreature(i, count));
+}
+} else {
+const person = generatePerson();
+activeVisitors.push(person);
+if (!isHiding) {
+orderText.innerText = person.order === 'CHIPS'
+? 'WANTS: FIX WITH CHIPS'
+: 'WANTS: FIZZY CAT SODA';
+orderBox.classList.remove('hidden');
+}
+}
+}
+function update(dt) {
+if (gameState !== 'PLAYING') return;
+elapsedSeconds += dt;
+if (elapsedSeconds >= 360) {
+triggerWin();
+return;
+}
+const currentHour = Math.floor(elapsedSeconds / 60);
+const displayHour = currentHour === 0 ? 12 : currentHour;
+clockDisplay.innerText = ${displayHour}:00 AM;
+if (!isHiding && !isTouching) {
+if (mouseX < 300) {
+cameraX += (300 - mouseX) * 1.5 * dt;
+} else if (mouseX > 980) {
+cameraX -= (mouseX - 980) * 1.5 * dt;
+}
+cameraX = Math.max(-220, Math.min(220, cameraX));
+}
+if (!creepySoundActive) {
+creepySoundTimer -= dt;
+if (creepySoundTimer <= 0) {
+creepySoundActive = true;
+creepySoundTimer = 4.5;
+playCreepySound();
+}
+} else {
+creepySoundTimer -= dt;
+if (creepySoundTimer <= 0) {
+if (!isHiding) {
+triggerFail();
+return;
+}
+creepySoundActive = false;
+creepySoundTimer = 20 + Math.random() * 15;
+}
+}
+if (activeVisitors.length === 0) {
+spawnTimer -= dt;
+if (spawnTimer <= 0) {
+spawnNext();
+}
+} else {
+const first = activeVisitors[0];
+if (!first.isCreature) {
+first.timer -= dt;
+if (first.timer <= 0) {
+activeVisitors.shift();
+orderBox.classList.add('hidden');
+spawnTimer = 2.0;
+}
+} else {
+if (isMaxLight && !isHiding) {
+activeVisitors.forEach(c => c.timer -= dt * 2.5);
+if (activeVisitors[0].timer <= 0) {
+activeVisitors = [];
+spawnTimer = 2.5;
+}
+} else {
+activeVisitors.forEach(c => c.timer -= dt);
+if (activeVisitors[0].timer <= 0) {
+triggerFail();
+return;
+}
+}
+}
+}
+}
+function drawStoreBackground() {
+ctx.fillStyle = isMaxLight ? '#ffffff' : '#dcdcdc';
+ctx.fillRect(-300, 0, 1880, 720);
+ctx.fillStyle = isMaxLight ? '#fffff0' : '#b0b0b0';
+for (let x = -150; x <= 1400; x += 350) {
+ctx.fillRect(x, 20, 200, 20);
+}
+ctx.fillStyle = isMaxLight ? '#eeeeee' : '#bdbdbd';
+ctx.strokeStyle = '#888';
+ctx.lineWidth = 3;
+const shelfPositions = [-180, 1080];
+shelfPositions.forEach(sx => {
+ctx.fillRect(sx, 140, 320, 420);
+ctx.strokeRect(sx, 140, 320, 420);
+for (let row = 0; row < 4; row++) {
+const ry = 220 + row * 95;
+ctx.beginPath();
+ctx.moveTo(sx, ry);
+ctx.lineTo(sx + 320, ry);
+ctx.stroke();
+ctx.fillStyle = isMaxLight ? 'rgba(0,0,0,0.22)' : 'rgba(0,0,0,0.65)';
+for (let item = 0; item < 6; item++) {
+const ix = sx + 20 + item * 48;
+if ((row + item) % 3 === 0) {
+ctx.fillRect(ix + 8, ry - 45, 16, 45);
+ctx.fillRect(ix + 12, ry - 55, 8, 10);
+} else if ((row + item) % 3 === 1) {
+ctx.fillRect(ix + 2, ry - 50, 28, 50);
+} else {
+ctx.fillRect(ix + 4, ry - 40, 24, 40);
+}
+}
+ctx.fillStyle = isMaxLight ? '#eeeeee' : '#bdbdbd';
+}
+});
+ctx.fillStyle = isMaxLight ? 'rgba(0,0,0,0.1)' : 'rgba(0,0,0,0.35)';
+ctx.fillRect(280, 160, 140, 220);
+ctx.fillRect(860, 160, 140, 220);
+}
+function drawPerson(person) {
+const cx = 640;
+const cy = 360;
+ctx.fillStyle = '#2c3e50';
+ctx.fillRect(cx - 65, cy + 40, 130, 160);
+ctx.fillStyle = person.skinColor;
+ctx.beginPath();
+ctx.arc(cx, cy - 20, 55, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = '#fff';
+ctx.beginPath();
+ctx.arc(cx - 20, cy - 25, 10, 0, Math.PI * 2);
+ctx.arc(cx + 20, cy - 25, 10, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = person.eyeColor;
+ctx.beginPath();
+ctx.arc(cx - 20, cy - 25, 5, 0, Math.PI * 2);
+ctx.arc(cx + 20, cy - 25, 5, 0, Math.PI * 2);
+ctx.fill();
+ctx.strokeStyle = '#000';
+ctx.lineWidth = 3;
+ctx.beginPath();
+ctx.moveTo(cx - 15, cy + 8);
+ctx.lineTo(cx + 15, cy + 8);
+ctx.stroke();
+}
+function drawCreature(creature) {
+const cx = 640 + creature.xOffset;
+const cy = 350;
+ctx.strokeStyle = '#ff69b4';
+ctx.fillStyle = '#ff69b4';
+ctx.lineWidth = 14;
+ctx.lineCap = 'round';
+const armAngles = [
+[-40, 60, -140, 10],
+[-40, 95, -150, 115],
+[40, 60, 140, 10],
+[40, 95, 150, 115]
+];
+armAngles.forEach(([x1, y1, x2, y2]) => {
+ctx.beginPath();
+ctx.moveTo(cx + x1, cy + y1);
+ctx.lineTo(cx + (x1 + x2) / 2, cy + y1 - 25);
+ctx.lineTo(cx + x2, cy + y2);
+ctx.stroke();
+});
+ctx.beginPath();
+ctx.ellipse(cx, cy + 100, 65, 95, 0, 0, Math.PI * 2);
+ctx.fill();
+ctx.beginPath();
+ctx.arc(cx, cy - 25, 58, 0, Math.PI * 2);
+ctx.fill();
+const eyePositions = [cx - 22, cx + 22];
+eyePositions.forEach(ex => {
+ctx.fillStyle = '#fff';
+ctx.beginPath();
+ctx.arc(ex, cy - 30, 15, 0, Math.PI * 2);
+ctx.fill();
+ctx.fillStyle = '#000';
+ctx.beginPath();
+ctx.arc(ex - 5, cy - 30, 4, 0, Math.PI * 2);
+ctx.arc(ex + 5, cy - 30, 4, 0, Math.PI * 2);
+ctx.fill();
+});
+ctx.strokeStyle = '#4a0026';
+ctx.lineWidth = 4;
+ctx.beginPath();
+ctx.moveTo(cx - 25, cy + 2);
+ctx.lineTo(cx - 10, cy + 12);
+ctx.lineTo(cx, cy + 2);
+ctx.lineTo(cx + 10, cy + 12);
+ctx.lineTo(cx + 25, cy + 2);
+ctx.stroke();
+}
+function drawDeskAndProps() {
+ctx.fillStyle = isMaxLight ? '#f5f5f5' : '#999999';
+ctx.fillRect(-300, 510, 1880, 210);
+ctx.strokeStyle = '#333';
+ctx.lineWidth = 4;
+ctx.beginPath();
+ctx.moveTo(-300, 510);
+ctx.lineTo(1580, 510);
+ctx.stroke();
+ctx.fillStyle = '#888888';
+ctx.fillRect(280, 440, 110, 70);
+ctx.strokeStyle = '#222';
+ctx.lineWidth = 2;
+ctx.strokeRect(280, 440, 110, 70);
+ctx.fillStyle = '#fff';
+ctx.font = 'bold 11px Courier New';
+ctx.textAlign = 'center';
+ctx.fillText('FIX WITH', 335, 470);
+ctx.fillText('CHIPS', 335, 486);
+ctx.fillStyle = '#d91e18';
+ctx.fillRect(420, 455, 42, 55);
+ctx.strokeRect(420, 455, 42, 55);
+ctx.fillStyle = '#ccc';
+ctx.fillRect(420, 450, 42, 5);
+ctx.fillStyle = '#fff';
+ctx.font = 'bold 9px Courier New';
+ctx.fillText('FIZZY', 441, 480);
+ctx.fillText('CAT', 441, 492);
+ctx.fillStyle = isMaxLight ? '#ffea00' : '#444';
+ctx.fillRect(lightBtnRect.x, lightBtnRect.y, lightBtnRect.w, lightBtnRect.h);
+ctx.strokeStyle = '#000';
+ctx.lineWidth = 3;
+ctx.strokeRect(lightBtnRect.x, lightBtnRect.y, lightBtnRect.w, lightBtnRect.h);
+ctx.fillStyle = isMaxLight ? '#000' : '#fff';
+ctx.font = 'bold 14px Courier New';
+ctx.fillText('LIGHT', lightBtnRect.x + 47, lightBtnRect.y + 22);
+ctx.font = 'bold 11px Courier New';
+ctx.fillText(isMaxLight ? 'MAX' : 'NORMAL', lightBtnRect.x + 47, lightBtnRect.y + 40);
+}
+function drawLightingOverlay() {
+if (isMaxLight) {
+ctx.fillStyle = 'rgba(255, 255, 240, 0.18)';
+ctx.fillRect(0, 0, 1280, 720);
+} else {
+const grad = ctx.createRadialGradient(640, 360, 250, 640, 360, 750);
+grad.addColorStop(0, 'rgba(0, 0, 0, 0.15)');
+grad.addColorStop(1, 'rgba(0, 0, 0, 0.65)');
+ctx.fillStyle = grad;
+ctx.fillRect(0, 0, 1280, 720);
+}
+}
+function render() {
+ctx.clearRect(0, 0, 1280, 720);
+if (gameState === 'PLAYING') {
+ctx.save();
+ctx.translate(cameraX, 0);
+drawStoreBackground();
+activeVisitors.forEach(v => {
+if (v.isCreature) {
+drawCreature(v);
+} else {
+drawPerson(v);
+}
+});
+drawDeskAndProps();
+ctx.restore();
+drawLightingOverlay();
+}
+}
+let lastTime = performance.now();
+function loop(now) {
+const dt = (now - lastTime) / 1000;
+lastTime = now;
+update(dt);
+render();
+requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
