@@ -1,0 +1,622 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GROCERY STORE - NIGHT SHIFT</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #080808;
+  color: white;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+}
+
+.screen {
+  display: none;
+  width: 100vw;
+  height: 100vh;
+}
+
+.active {
+  display: flex;
+}
+
+#menu, #tutorial, #ending {
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  background: black;
+}
+
+h1 {
+  font-size: clamp(35px, 7vw, 75px);
+  letter-spacing: 5px;
+}
+
+button {
+  background: white;
+  color: black;
+  border: 3px solid #aaa;
+  padding: 15px 35px;
+  margin: 10px;
+  font-size: 19px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #ffb5d8;
+}
+
+#game {
+  position: relative;
+  background: #dedede;
+  color: black;
+  overflow: hidden;
+  transition: background 0.3s;
+}
+
+#game.bright {
+  background: #fff;
+}
+
+#store {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+#ceiling {
+  height: 12%;
+  width: 100%;
+  background: #f5f5f5;
+  border-bottom: 5px solid #aaa;
+}
+
+#shelves {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  width: 100%;
+  height: 55%;
+  padding: 10px;
+}
+
+.shelf {
+  width: 25%;
+  height: 85%;
+  background: #aaa;
+  border: 8px solid #777;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  align-content: space-around;
+  box-shadow: 0 0 25px #333;
+}
+
+.product {
+  width: 35px;
+  height: 55px;
+  background: #444;
+  border-radius: 5px;
+  box-shadow: 0 0 12px #222;
+}
+
+.product:nth-child(even) {
+  height: 40px;
+  background: #555;
+}
+
+#desk {
+  position: absolute;
+  bottom: 15%;
+  width: 55%;
+  height: 15%;
+  background: #777;
+  border: 8px solid #555;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 30px;
+}
+
+#lightButton {
+  background: #f7d83c;
+  border: 3px solid #777;
+  padding: 10px;
+  font-size: 14px;
+}
+
+#visitor {
+  position: absolute;
+  bottom: 31%;
+  font-size: 18px;
+  font-weight: bold;
+  text-shadow: 0 0 8px #777;
+}
+
+#creatures {
+  position: absolute;
+  bottom: 30%;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 30px;
+}
+
+.creature {
+  width: 85px;
+  height: 120px;
+  background: #ed72b7;
+  border-radius: 45% 45% 20% 20%;
+  position: relative;
+  box-shadow: 0 0 30px #e54a9c;
+  animation: creepy 0.8s infinite alternate;
+}
+
+.creature::before {
+  content: "◉ ◉";
+  position: absolute;
+  top: 20px;
+  left: 15px;
+  font-size: 23px;
+  color: black;
+  letter-spacing: 2px;
+}
+
+.arm {
+  position: absolute;
+  width: 14px;
+  height: 75px;
+  background: #ed72b7;
+  border-radius: 20px;
+  top: 55px;
+}
+
+.arm.one { left: -18px; transform: rotate(25deg); }
+.arm.two { right: -18px; transform: rotate(-25deg); }
+.arm.three { left: 5px; top: 85px; transform: rotate(35deg); }
+.arm.four { right: 5px; top: 85px; transform: rotate(-35deg); }
+
+@keyframes creepy {
+  from { transform: translateY(0) rotate(-3deg); }
+  to { transform: translateY(8px) rotate(3deg); }
+}
+
+#hud {
+  position: absolute;
+  top: 10px;
+  left: 15px;
+  font-size: 18px;
+  font-weight: bold;
+  z-index: 5;
+}
+
+#controls {
+  position: absolute;
+  bottom: 10px;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  z-index: 10;
+}
+
+#hideButton {
+  background: black;
+  color: white;
+  border: 3px solid white;
+  width: 180px;
+  font-size: 23px;
+}
+
+#message {
+  position: absolute;
+  top: 20%;
+  width: 100%;
+  text-align: center;
+  font-size: 24px;
+  font-weight: bold;
+  z-index: 6;
+  text-shadow: 0 0 10px white;
+}
+
+.hidden {
+  display: none !important;
+}
+
+#darkOverlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0,0,0,0.65);
+  pointer-events: none;
+  z-index: 2;
+}
+
+#game.bright #darkOverlay {
+  background: rgba(0,0,0,0.03);
+}
+
+#game.hiding #darkOverlay {
+  background: rgba(0,0,0,0.95);
+}
+
+#game.hiding #store {
+  opacity: 0.12;
+}
+
+#game.bright .shelf {
+  box-shadow: 0 0 15px #aaa;
+}
+</style>
+</head>
+
+<body>
+
+<!-- MAIN MENU -->
+
+<section id="menu" class="screen active">
+  <h1>GROCERY STORE</h1>
+  <h2>NIGHT SHIFT</h2>
+  <button onclick="startGame()">PLAY</button>
+  <button onclick="showTutorial()">TUTORIAL</button>
+  <p>Something is wrong with this grocery store...</p>
+</section>
+
+<!-- TUTORIAL -->
+
+<section id="tutorial" class="screen">
+  <h1>RULES</h1>
+  <p>SURVIVE IN THE GROCERY STORE FOR SIX HOURS.</p>
+  <p>1 HOUR = 1 MINUTE IRL.</p>
+  <p>IF YOU HEAR A CREEPY SOUND, HIDE.</p>
+  <p>IF YOU SEE A WEIRD LOOKING CREATURE, TURN UP THE LIGHT.</p>
+  <p>DON'T LET THE CREATURES REACH YOU.</p>
+  <button onclick="goMenu()">BACK</button>
+</section>
+
+<!-- GAME -->
+
+<section id="game" class="screen">
+
+  <div id="hud">
+    TIME: <span id="timer">06:00</span><br>
+    VISITORS: <span id="visitors">0</span>
+  </div>
+
+  <div id="store">
+    <div id="ceiling"></div>
+
+    <h2>WELCOME TO THE GROCERY STORE</h2>
+
+    <div id="shelves">
+      <div class="shelf">
+        <div class="product"></div>
+        <div class="product"></div>
+        <div class="product"></div>
+        <div class="product"></div>
+        <div class="product"></div>
+        <div class="product"></div>
+      </div>
+
+      <div class="shelf">
+        <div class="product"></div>
+        <div class="product"></div>
+        <div class="product"></div>
+        <div class="product"></div>
+        <div class="product"></div>
+        <div class="product"></div>
+      </div>
+
+      <div class="shelf">
+        <div class="product"></div>
+        <div class="product"></div>
+        <div class="product"></div>
+        <div class="product"></div>
+        <div class="product"></div>
+        <div class="product"></div>
+      </div>
+    </div>
+
+    <div id="visitor"></div>
+    <div id="creatures"></div>
+
+    <div id="desk">
+      <button id="lightButton" onclick="toggleLight()">
+        LIGHT: OFF
+      </button>
+    </div>
+  </div>
+
+  <div id="darkOverlay"></div>
+  <div id="message"></div>
+
+  <div id="controls">
+    <button id="hideButton" onclick="hidePlayer()">HIDE</button>
+  </div>
+
+</section>
+
+<!-- ENDING -->
+
+<section id="ending" class="screen">
+  <h1 id="endingTitle"></h1>
+  <p id="endingText"></p>
+  <button onclick="goMenu()">START OVER</button>
+</section>
+
+<script>
+
+let timeLeft = 360;
+let visitorCount = 0;
+let gameRunning = false;
+let lightOn = false;
+let hiding = false;
+
+let timerInterval;
+let visitorInterval;
+let creatureTimeout;
+let soundTimeout;
+
+const game = document.getElementById("game");
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => {
+    s.classList.remove("active");
+  });
+  document.getElementById(id).classList.add("active");
+}
+
+function goMenu() {
+  gameRunning = false;
+  clearInterval(timerInterval);
+  clearInterval(visitorInterval);
+  clearTimeout(creatureTimeout);
+  clearTimeout(soundTimeout);
+  showScreen("menu");
+}
+
+function showTutorial() {
+  showScreen("tutorial");
+}
+
+function startGame() {
+  clearInterval(timerInterval);
+  clearInterval(visitorInterval);
+
+  showScreen("game");
+
+  timeLeft = 360;
+  visitorCount = 0;
+  lightOn = false;
+  hiding = false;
+  gameRunning = true;
+
+  game.classList.remove("bright", "hiding");
+
+  document.getElementById("timer").textContent = "06:00";
+  document.getElementById("visitors").textContent = "0";
+  document.getElementById("lightButton").textContent = "LIGHT: OFF";
+  document.getElementById("visitor").textContent = "";
+  document.getElementById("creatures").innerHTML = "";
+  document.getElementById("message").textContent = "";
+
+  timerInterval = setInterval(() => {
+    if (!gameRunning) return;
+
+    timeLeft--;
+
+    let minutes = Math.floor(timeLeft / 60);
+    let seconds = timeLeft % 60;
+
+    document.getElementById("timer").textContent =
+      String(minutes).padStart(2, "0") + ":" +
+      String(seconds).padStart(2, "0");
+
+    if (timeLeft <= 0) {
+      winGame();
+    }
+  }, 1000);
+
+  visitorInterval = setInterval(newVisitor, 5000);
+
+  scheduleCreepySound();
+}
+
+function toggleLight() {
+  if (!gameRunning) return;
+
+  lightOn = !lightOn;
+
+  game.classList.toggle("bright", lightOn);
+
+  document.getElementById("lightButton").textContent =
+    lightOn ? "LIGHT: MAX" : "LIGHT: OFF";
+
+  if (lightOn) {
+    document.getElementById("creatures").innerHTML = "";
+    document.getElementById("message").textContent =
+      "THE CREATURES ARE GONE.";
+
+    clearTimeout(creatureTimeout);
+
+    setTimeout(() => {
+      if (gameRunning) {
+        document.getElementById("message").textContent = "";
+      }
+    }, 1500);
+  }
+}
+
+function hidePlayer() {
+  if (!gameRunning) return;
+
+  hiding = !hiding;
+
+  game.classList.toggle("hiding", hiding);
+
+  document.getElementById("hideButton").textContent =
+    hiding ? "LEAVE HIDING" : "HIDE";
+}
+
+function newVisitor() {
+  if (!gameRunning) return;
+
+  visitorCount++;
+
+  document.getElementById("visitors").textContent = visitorCount;
+
+  let skin = Math.random() < 0.5 ? "#75452e" : "#f1c7a6";
+  let eyes = Math.random() < 0.5 ? "blue" : "brown";
+
+  let product = Math.random() < 0.5
+    ? "FIX WITH CHIPS"
+    : "FIZZY CAT";
+
+  let visitor = document.getElementById("visitor");
+
+  visitor.innerHTML =
+    `<span style="color:${skin}">
+      ● CUSTOMER ●
+    </span><br>
+    EYES: ${eyes}<br>
+    ORDER: ${product}`;
+
+  if (visitorCount % 5 === 0) {
+    spawnCreatures();
+  }
+}
+
+function spawnCreatures() {
+  if (!gameRunning) return;
+
+  lightOn = false;
+  game.classList.remove("bright");
+
+  document.getElementById("lightButton").textContent =
+    "LIGHT: OFF";
+
+  let amount = Math.floor(Math.random() * 3) + 1;
+  let container = document.getElementById("creatures");
+
+  container.innerHTML = "";
+
+  for (let i = 0; i < amount; i++) {
+    let creature = document.createElement("div");
+    creature.className = "creature";
+
+    for (let j = 0; j < 4; j++) {
+      let arm = document.createElement("div");
+      arm.className = "arm " +
+        ["one", "two", "three", "four"][j];
+      creature.appendChild(arm);
+    }
+
+    container.appendChild(creature);
+  }
+
+  document.getElementById("message").textContent =
+    "SOMETHING IS WATCHING YOU... TURN ON THE LIGHT!";
+
+  creatureTimeout = setTimeout(() => {
+    if (!gameRunning) return;
+
+    if (!lightOn) {
+      failGame("YOU LET THE CREATURE GET TOO CLOSE.");
+    }
+  }, 5000);
+}
+
+function scheduleCreepySound() {
+  if (!gameRunning) return;
+
+  soundTimeout = setTimeout(() => {
+    if (!gameRunning) return;
+
+    document.getElementById("message").textContent =
+      "!!! CREEPY SOUND !!! HIDE NOW!";
+
+    // A warning beep made with the browser's audio system.
+    try {
+      let audio = new AudioContext();
+      let oscillator = audio.createOscillator();
+      let volume = audio.createGain();
+
+      oscillator.frequency.value = 90;
+      volume.gain.value = 0.08;
+
+      oscillator.connect(volume);
+      volume.connect(audio.destination);
+
+      oscillator.start();
+      oscillator.stop(audio.currentTime + 0.5);
+    } catch (e) {}
+
+    setTimeout(() => {
+      if (!gameRunning) return;
+
+      if (!hiding) {
+        failGame("YOU DID NOT HIDE WHEN YOU HEARD THE SOUND.");
+      } else {
+        document.getElementById("message").textContent =
+          "IT PASSED... FOR NOW.";
+      }
+
+      hiding = false;
+      game.classList.remove("hiding");
+      document.getElementById("hideButton").textContent = "HIDE";
+
+      if (gameRunning) scheduleCreepySound();
+
+    }, 3500);
+
+  }, Math.floor(Math.random() * 15000) + 12000);
+}
+
+function failGame(reason) {
+  if (!gameRunning) return;
+
+  gameRunning = false;
+
+  clearInterval(timerInterval);
+  clearInterval(visitorInterval);
+  clearTimeout(creatureTimeout);
+  clearTimeout(soundTimeout);
+
+  document.getElementById("endingTitle").textContent = "YOU FAILED";
+  document.getElementById("endingText").textContent = reason;
+
+  showScreen("ending");
+}
+
+function winGame() {
+  if (!gameRunning) return;
+
+  gameRunning = false;
+
+  clearInterval(timerInterval);
+  clearInterval(visitorInterval);
+  clearTimeout(creatureTimeout);
+  clearTimeout(soundTimeout);
+
+  document.getElementById("endingTitle").textContent = "YOU WIN";
+  document.getElementById("endingText").textContent =
+    "YOU SURVIVED ALL SIX HOURS. THE STORE IS FINALLY CLOSED.";
+
+  showScreen("ending");
+}
+
+</script>
+
+</body>
+</html>
